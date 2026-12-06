@@ -174,7 +174,7 @@ void dfs_reconstruct(int u, int parent, int state,
         dfs_reconstruct(v, u, child_state, adj, dp, forced_child, chosen_nodes);
     }
 }
-// Do not modify this function signature
+
 pair<int, vector<int>> light_post_problem(int n, const vector<Edge>& edges, const vector<int>& costs) {
     if (n <= 0) {
         return {0, {}};
