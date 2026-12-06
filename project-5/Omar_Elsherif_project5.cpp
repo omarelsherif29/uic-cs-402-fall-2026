@@ -1,9 +1,11 @@
 #include <vector>
 #include <string>
+#include <array>
+#include <algorithm>
 
 
 // be sure to change FIRSTNAME and LASTNAME with your own first and last name
-#include "Firstname_Lastname_project5.h"
+#include "Omar_Elsherif_project5.h"
 
 using namespace std;
 
@@ -31,12 +33,6 @@ using namespace std;
  *   source code individually.
  *
  */
-
-
-/*** GROUP PROJECT ***/
-// Please list ALL of your other group members as comments below.
-//   Member 1
-//   Member 2
 
 
 
@@ -93,8 +89,116 @@ using namespace std;
  *  - (n=3, edges = { (0,1), (0,2) }, costs = {50, 2, 3}) -> {5, {1,2}}
  */
 
+constexpr long long INF = 1e15;
+
+void dfs_dp(int u, int parent, const vector<vector<int>>& adj,
+            const vector<int>& costs, vector<array<long long, 3>>& dp,
+            vector<int>& forced_child) {
+    long long cost_with_tower = costs[u];
+    long long sum_no_tower = 0;
+    bool has_child = false;
+    bool covered_by_some_child = false;
+    long long min_upgrade_diff = INF;
+    int best_upgrade_child = -1;
+
+    for (int v : adj[u]) {
+        if (v == parent) {
+            continue;
+        }
+        has_child = true;
+        dfs_dp(v, u, adj, costs, dp, forced_child);
+
+        long long best_any = min({dp[v][0], dp[v][1], dp[v][2]});
+        cost_with_tower += best_any;
+
+        if (dp[v][2] <= dp[v][0]) {
+            sum_no_tower += dp[v][2];
+            covered_by_some_child = true;
+        } else {
+            sum_no_tower += dp[v][0];
+            long long diff = dp[v][2] - dp[v][0];
+            if (diff < min_upgrade_diff) {
+                min_upgrade_diff = diff;
+                best_upgrade_child = v;
+            }
+        }
+    }
+
+    dp[u][2] = cost_with_tower;
+    dp[u][1] = sum_no_tower;
+
+    if (!has_child) {
+        dp[u][0] = INF;
+    } else if (covered_by_some_child) {
+        dp[u][0] = sum_no_tower;
+        forced_child[u] = -1;
+    } else {
+        dp[u][0] = sum_no_tower + min_upgrade_diff;
+        forced_child[u] = best_upgrade_child;
+    }
+}
+
+void dfs_reconstruct(int u, int parent, int state,
+                     const vector<vector<int>>& adj,
+                     const vector<array<long long, 3>>& dp,
+                     const vector<int>& forced_child,
+                     vector<int>& chosen_nodes) {
+    if (state == 2) {
+        chosen_nodes.push_back(u);
+    }
+
+    for (int v : adj[u]) {
+        if (v == parent) {
+            continue;
+        }
+
+        int child_state = 0;
+        if (state == 2) {
+            if (dp[v][1] <= dp[v][0] && dp[v][1] <= dp[v][2]) {
+                child_state = 1;
+            } else if (dp[v][2] <= dp[v][0] && dp[v][2] <= dp[v][1]) {
+                child_state = 2;
+            } else {
+                child_state = 0;
+            }
+        } else if (state == 1) {
+            child_state = (dp[v][2] <= dp[v][0]) ? 2 : 0;
+        } else {
+            if (v == forced_child[u]) {
+                child_state = 2;
+            } else {
+                child_state = (dp[v][2] <= dp[v][0]) ? 2 : 0;
+            }
+        }
+
+        dfs_reconstruct(v, u, child_state, adj, dp, forced_child, chosen_nodes);
+    }
+}
 // Do not modify this function signature
 pair<int, vector<int>> light_post_problem(int n, const vector<Edge>& edges, const vector<int>& costs) {
+    if (n <= 0) {
+        return {0, {}};
+    }
+
+    vector<vector<int>> adj(n);
+    for (const Edge& e : edges) {
+        adj[e.u].push_back(e.v);
+        adj[e.v].push_back(e.u);
+    }
+
+    vector<array<long long, 3>> dp(n, {INF, INF, INF});
+    vector<int> forced_child(n, -1);
+
+    dfs_dp(0, -1, adj, costs, dp, forced_child);
+    
+    int root_state = (dp[0][2] <= dp[0][0]) ? 2 : 0;
+    int min_cost = static_cast<int>(dp[0][root_state]);
+
+    vector<int> chosen_nodes;
+    dfs_reconstruct(0, -1, root_state, adj, dp, forced_child, chosen_nodes);
+    sort(chosen_nodes.begin(), chosen_nodes.end());
+
+    return {min_cost, chosen_nodes};
 }
 
 /* Problem 2: Smallest Subset Sum (Dynamic Programming)
