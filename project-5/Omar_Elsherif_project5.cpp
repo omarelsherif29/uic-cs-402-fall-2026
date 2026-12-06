@@ -404,11 +404,51 @@ vector<pair<unsigned int,string>> smallest_subset_sum(unsigned int n, unsigned i
  *  between myself and my two substrees".
  *
  */
+
+vector<double> dfs_tree_opt(TreeNode* v, const vector<double>& node_upgrade, unsigned int upgrade_budget) {
+    if (v == nullptr) {
+        return vector<double>(upgrade_budget + 1, 0.0);
+    }
+    vector<double> left_dp = dfs_tree_opt(v->left_child, node_upgrade, upgrade_budget);
+    vector<double> right_dp = dfs_tree_opt(v->right_child, node_upgrade, upgrade_budget);
+
+    vector<double> curr_dp(upgrade_budget + 1, 0.0);
+
+    for (unsigned int k = 0; k <= upgrade_budget; ++k) {
+        double min_children_no_upgrade = max(left_dp[0], right_dp[k]);
+        for (unsigned int i = 1; i <= k; ++i) {
+            double candidate = max(left_dp[i], right_dp[k - i]);
+            if (candidate < min_children_no_upgrade) {
+                min_children_no_upgrade = candidate;
+            }
+        }
+        double best = v->delay + min_children_no_upgrade;
+
+        if (k >= 1) {
+            unsigned int rem = k - 1;
+            double min_children_upgraded = max(left_dp[0], right_dp[rem]);
+            for (unsigned int i = 1; i <= rem; ++i) {
+                double candidate = max(left_dp[i], right_dp[rem - i]);
+                if (candidate < min_children_upgraded) {
+                    min_children_upgraded = candidate;
+                }
+            }
+            double upgraded_cost = node_upgrade[v->id] + min_children_upgraded;
+            if (upgraded_cost < best) {
+                best = upgraded_cost;
+            }
+        }
+
+        curr_dp[k] = best;
+    }
+
+    return curr_dp;
+}
 double tree_optimization(int n, TreeNode* root, vector<double>& node_upgrade, unsigned int upgrade_budget) {
-    // Your code here!
-}
+    if (n <= 0 || root == nullptr) {
+        return 0.0;
+    }
 
-int main() {
-    return 0;
+    vector<double> root_dp = dfs_tree_opt(root, node_upgrade, upgrade_budget);
+    return root_dp[upgrade_budget];
 }
-

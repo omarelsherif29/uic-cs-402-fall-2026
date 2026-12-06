@@ -33,6 +33,8 @@ void dfs_reconstruct(int u, int parent, int state,
                      const vector<array<long long, 3>>& dp,
                      const vector<int>& forced_child,
                      vector<int>& chosen_nodes);
+vector<double> dfs_tree_opt(TreeNode* v, const vector<double>& node_upgrade,
+                            unsigned int upgrade_budget);
 
 pair<int, vector<int>> light_post_problem(int n, const vector<Edge>& edges, const vector<int>& costs);
 vector<pair<unsigned int,string>> smallest_subset_sum(unsigned int n, unsigned int t, const vector<pair<unsigned int, string>>& values);
