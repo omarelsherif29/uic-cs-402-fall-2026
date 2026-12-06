@@ -296,6 +296,49 @@ pair<int, vector<int>> light_post_problem(int n, const vector<Edge>& edges, cons
 
 // Do not modify this function signature
 vector<pair<unsigned int,string>> smallest_subset_sum(unsigned int n, unsigned int t, const vector<pair<unsigned int, string>>& values) {
+    if (t == 0) {
+        return {};
+    }
+    if (n == 0) {
+        return {};
+    }
+
+    const unsigned int INF_SIZE = n + 1;
+    vector<vector<unsigned int>> dp(n+1, vector<unsigned int>(t+1, INF_SIZE));
+    dp[n][0] = 0;
+
+    for (int i = static_cast<int>(n) - 1; i >= 0; --i) {
+        unsigned int val = values[i].first;
+        for (unsigned int s = 0; s <= t; ++s) {
+            unsigned int best = dp[i + 1][s];
+            if (s >= val && dp[i + 1][s - val] != INF_SIZE) {
+                unsigned int with_curr = 1 + dp[i + 1][s - val];
+                if (with_curr < best) {
+                    best = with_curr;
+                }
+            }
+            dp[i][s] = best;
+        }
+    }
+
+    if (dp[0][t] == INF_SIZE) {
+        return {};
+    }
+
+    vector<pair<unsigned int, string>> result;
+    result.reserve(dp[0][t]);
+    unsigned int rem = t;
+
+    for (unsigned int i = 0; i < n && rem > 0; ++i) {
+        unsigned int val = values[i].first;
+        if (rem >= val && dp[i + 1][rem - val] != INF_SIZE &&
+            1 + dp[i + 1][rem - val] == dp[i][rem]) {
+            result.push_back(values[i]);
+            rem -= val;
+        }
+    }
+
+    return result;
 }
 
 /* Tree Optimization (Trees + Dynamic Programming)
